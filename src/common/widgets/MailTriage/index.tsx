@@ -36,7 +36,7 @@ import {
   type BadgeVariant,
   type TableColumn,
 } from '@donotdev/components';
-import { useTranslation } from '@donotdev/core';
+import { formatTimeZoneFor, useTranslation } from '@donotdev/core';
 
 import {
   MailTriageActions,
@@ -91,7 +91,11 @@ function senderInitials(sender: string): string {
 function formatReceived(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: formatTimeZoneFor(iso),
+  });
 }
 
 /**

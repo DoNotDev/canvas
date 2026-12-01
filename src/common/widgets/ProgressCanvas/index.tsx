@@ -29,6 +29,7 @@
 import type { FC, ReactElement } from 'react';
 
 import { Button, Card, Spinner, Stack, Text } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import {
   ProgressCanvasActions,
@@ -87,7 +88,7 @@ function variantFor(
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleTimeString();
+  return d.toLocaleTimeString(undefined, { timeZone: formatTimeZoneFor(iso) });
 }
 
 /**

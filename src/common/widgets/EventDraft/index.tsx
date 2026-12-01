@@ -30,6 +30,7 @@ import {
   Text,
   type DescriptionItem,
 } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import {
   EventDraftActions,
@@ -53,7 +54,7 @@ const DRAFT_ICON = 'CalendarPlus';
 function formatISO(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString();
+  return date.toLocaleString(undefined, { timeZone: formatTimeZoneFor(iso) });
 }
 
 /**

@@ -21,6 +21,7 @@
 import type { FC } from 'react';
 
 import { Button, ButtonGroup, Card, Stack, Text } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import {
   ConflictResolverActions,
@@ -71,14 +72,18 @@ function formatRange(startISO: string, endISO: string): string {
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return `${startISO} \u2013 ${endISO}`;
   }
+  // The app's zone (i18n.timeZone), not the machine's
+  const timeZone = formatTimeZoneFor(startISO);
   const fmt = new Intl.DateTimeFormat(undefined, {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });
   const timeOnly = new Intl.DateTimeFormat(undefined, {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });
   return `${fmt.format(start)} \u2013 ${timeOnly.format(end)}`;
 }

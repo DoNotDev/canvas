@@ -20,6 +20,7 @@
 import type { ReactElement } from 'react';
 
 import { Button, ButtonGroup, Card, Text } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import { AlarmActions, AlarmPayloadSchema, type AlarmPayload } from './schema';
 import { registerWidget } from '../../catalog';
@@ -63,7 +64,9 @@ export function Alarm(props: CanvasWidgetProps): ReactElement {
   const payload = props.payload as AlarmPayload;
   const { alarmId, label, triggerISO, state } = payload;
 
-  const triggerTime = new Date(triggerISO).toLocaleTimeString();
+  const triggerTime = new Date(triggerISO).toLocaleTimeString(undefined, {
+    timeZone: formatTimeZoneFor(triggerISO),
+  });
   const isDismissed = state === 'dismissed';
 
   const handleDismiss = (): void => {

@@ -22,6 +22,7 @@
 import type { FC, MouseEvent } from 'react';
 
 import { Badge, Button, Card, Stack, Text } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import {
   DayScheduleActions,
@@ -64,7 +65,11 @@ function badgeVariantFor(
 function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: formatTimeZoneFor(iso),
+  });
 }
 
 /**
@@ -79,6 +84,8 @@ function formatDate(iso: string): string {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    // The app's zone; a calendar date (YYYY-MM-DD) reads as written
+    timeZone: formatTimeZoneFor(iso),
   });
 }
 

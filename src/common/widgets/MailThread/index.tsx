@@ -33,6 +33,7 @@ import {
   Stack,
   Text,
 } from '@donotdev/components';
+import { formatTimeZoneFor } from '@donotdev/core';
 
 import {
   MailThreadActions,
@@ -65,7 +66,7 @@ function senderInitials(sender: string): string {
 function formatSentAt(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString();
+  return date.toLocaleString(undefined, { timeZone: formatTimeZoneFor(iso) });
 }
 
 /**
