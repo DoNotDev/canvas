@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Alarm/schema.ts
-
 /**
  * @fileoverview Alarm widget schemas
  * @description Valibot schemas for the `Alarm` canvas widget — an at-time

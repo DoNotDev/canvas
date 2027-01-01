@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MemoryCard/index.tsx
-
 /**
  * @fileoverview MemoryCard canvas widget
  * @description Household-surface human-in-the-loop memory widget. The
@@ -23,6 +21,7 @@
 import type { FC } from 'react';
 
 import { Alert, Button, ButtonGroup, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   MemoryCardActions,
@@ -31,19 +30,6 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Human-readable label for each storage scope. Keeps the body of the
- * alert dense and explicit about where the memory would land.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-const SCOPE_LABELS: Record<MemoryCardPayload['scope'], string> = {
-  household: 'Household',
-  member: 'Member',
-  kid: 'Kid',
-};
 
 /**
  * MemoryCard canvas widget component.
@@ -71,8 +57,13 @@ const SCOPE_LABELS: Record<MemoryCardPayload['scope'], string> = {
 export const MemoryCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const memory = payload as MemoryCardPayload;
-  const scopeLabel = SCOPE_LABELS[memory.scope];
-  const hasTags = memory.tags !== undefined && memory.tags.length > 0;
+  const { t } = useTranslation(['canvas', 'dndev']);
+  const details = [
+    t('memory.scope', { scope: t(`memory.scopes.${memory.scope}`) }),
+    ...(memory.tags?.length
+      ? [t('memory.tags', { tags: memory.tags.join(', ') })]
+      : []),
+  ].join(' \u00B7 ');
 
   const description = (
     <>
@@ -84,8 +75,7 @@ export const MemoryCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
         {memory.statement}
       </Text>
       <Text as="p" level="small" variant="muted">
-        {`Scope: ${scopeLabel}`}
-        {hasTags ? ` \u00B7 Tags: ${memory.tags!.join(', ')}` : ''}
+        {details}
       </Text>
       {memory.source ? (
         <Text as="p" level="small" variant="muted">
@@ -93,7 +83,7 @@ export const MemoryCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
         </Text>
       ) : null}
       <ButtonGroup
-        aria-label={`${memory.subject} memory actions`}
+        aria-label={t('actionsFor', { name: memory.subject })}
         variant="outline"
       >
         <Button
@@ -101,21 +91,25 @@ export const MemoryCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           icon="Check"
           onClick={() => emit('confirm', { memoryId: memory.memoryId })}
         >
-          Confirm
+          {t('actions.confirm')}
         </Button>
         <Button
           variant="outline"
           icon="X"
           onClick={() => emit('reject', { memoryId: memory.memoryId })}
         >
-          Reject
+          {t('actions.reject')}
         </Button>
       </ButtonGroup>
     </>
   );
 
   return (
-    <Alert variant="info" title="Remember this?" description={description} />
+    <Alert
+      variant="info"
+      title={t('memory.question')}
+      description={description}
+    />
   );
 };
 

@@ -1,5 +1,3 @@
-// packages/canvas/src/index.ts
-
 /**
  * @fileoverview @donotdev/canvas — agent-facing widget catalog
  * @description Public entry point. Re-exports the isomorphic surface

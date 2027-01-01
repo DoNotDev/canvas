@@ -1,5 +1,3 @@
-// packages/canvas/src/client/index.ts
-
 /**
  * @fileoverview Canvas browser-only surface
  * @description Re-exports the React host component. Anything that touches

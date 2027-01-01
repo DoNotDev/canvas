@@ -1,5 +1,3 @@
-// packages/canvas/src/client/CanvasHost/index.tsx
-
 /**
  * @fileoverview CanvasHost React component
  * @description Renders a stream of validated canvas blocks and relays user
@@ -11,13 +9,12 @@
  * @author AMBROISE PARK Consulting
  */
 
-import { createElement, type ReactElement } from 'react';
+import { Suspense, type ReactElement } from 'react';
 
 import { validateBlock, validateEvent } from '../../common/catalog';
 import type { CanvasBlock, CanvasEvent } from '../../common/schemas';
+import type { CanvasWidgetProps } from '../../common/types';
 
-// Side-effect import: triggers widget self-registration. Barrel is empty in
-// v1; widgets are added in later waves.
 import '../../common/widgets';
 
 /**
@@ -46,7 +43,9 @@ export interface CanvasHostProps {
  * - Validates envelope + payload against the catalog. Invalid blocks are
  *   dropped with a `console.warn` — the spec mandates "drop, log to admin
  *   audit" on kind/schema failures and never rendering untrusted content.
- * - Renders the registered widget component with a bound `emit` callback.
+ * - Renders the registered widget component with a bound `emit` callback, in its own
+ *   `Suspense`: the widgets' texts (the `canvas` namespace) load with the first block, and
+ *   the page around it stays.
  *
  * The outer host element is a plain `<div>` — framework-package code is
  * exempt from the apps-convention "no native HTML" rule, and introducing a
@@ -83,22 +82,29 @@ function renderBlock(
     return null;
   }
   const { value, widget } = result;
-  const emit = (action: string, payload: unknown): void => {
+  const Widget = widget.component;
+  const emit: CanvasWidgetProps['emit'] = (action, payload, child) => {
+    const kind = child?.kind ?? widget.kind;
     const eventResult = validateEvent(
-      { widgetId: value.id, action, payload },
-      widget.kind
+      {
+        widgetId: value.id,
+        ...(child && { childId: child.id }),
+        action,
+        payload,
+      },
+      kind
     );
     if (!eventResult.ok) {
       console.warn(
-        `[canvas] dropped event from "${value.id}" (${widget.kind}.${action}): ${eventResult.reason}`
+        `[canvas] dropped event from "${value.id}" (${kind}.${action}): ${eventResult.reason}`
       );
       return;
     }
     onEvent(eventResult.value);
   };
-  return createElement(widget.component, {
-    key: value.id,
-    payload: value.payload,
-    emit,
-  });
+  return (
+    <Suspense key={value.id} fallback={null}>
+      <Widget payload={value.payload} emit={emit} />
+    </Suspense>
+  );
 }

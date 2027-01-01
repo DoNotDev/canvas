@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Quiz/schema.ts
-
 /**
  * @fileoverview Quiz widget schemas
  * @description Valibot schemas + TypeScript types for the `Quiz` private

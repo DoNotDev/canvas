@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MailTriage/schema.ts
-
 /**
  * @fileoverview MailTriage widget schemas
  * @description Valibot schemas + TypeScript types for the `MailTriage`

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/WeatherCard/schema.ts
-
 /**
  * @fileoverview WeatherCard widget schemas
  * @description Valibot schemas for the WeatherCard canvas widget — a

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/WeekPlanner/schema.ts
-
 /**
  * @fileoverview WeekPlanner widget schemas
  * @description Valibot contracts for the `WeekPlanner` canvas widget. The

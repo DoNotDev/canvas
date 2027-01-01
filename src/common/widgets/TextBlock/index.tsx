@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/TextBlock/index.tsx
-
 /**
  * @fileoverview TextBlock canvas widget
  * @description Meta-surface, display-only prose widget. Used when the
@@ -91,14 +89,7 @@ export const TextBlock: FC<CanvasWidgetProps> = (props) => {
   return (
     <Card title={title}>
       {paragraphs.map((paragraph, index) => (
-        <Text
-          /* Index-keyed because paragraphs are positional and the whole
-             payload is replaced on every agent push — no reorder risk. */
-
-          key={index}
-          as="p"
-          variant={variant}
-        >
+        <Text key={index} as="p" variant={variant}>
           {paragraph}
         </Text>
       ))}

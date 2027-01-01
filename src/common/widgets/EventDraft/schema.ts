@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/EventDraft/schema.ts
-
 /**
  * @fileoverview EventDraft widget schemas
  * @description Valibot contracts for the EventDraft canvas widget. An

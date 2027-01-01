@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Alarm/index.tsx
-
 /**
  * @fileoverview Alarm canvas widget
  * @description Household-surface at-time reminder — renders a card with an
@@ -20,16 +18,17 @@
 import type { ReactElement } from 'react';
 
 import { Button, ButtonGroup, Card, Text } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import { AlarmActions, AlarmPayloadSchema, type AlarmPayload } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
 
 /** Lucide icon name shown on the Card header. */
 const ALARM_ICON = 'BellRing';
 
-/** Default snooze duration (minutes) for the "Snooze 5m" button. */
+/** Default snooze duration (minutes) of the snooze button. */
 const SNOOZE_MINUTES = 5;
 
 /**
@@ -41,7 +40,7 @@ const SNOOZE_MINUTES = 5;
  *
  * Emits:
  * - `dismiss` with `{ alarmId }` when the user taps Dismiss.
- * - `snooze` with `{ alarmId, minutes: 5 }` when the user taps Snooze 5m.
+ * - `snooze` with `{ alarmId, minutes: 5 }` when the user snoozes.
  *
  * @example
  * ```tsx
@@ -63,10 +62,9 @@ export function Alarm(props: CanvasWidgetProps): ReactElement {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const payload = props.payload as AlarmPayload;
   const { alarmId, label, triggerISO, state } = payload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
 
-  const triggerTime = new Date(triggerISO).toLocaleTimeString(undefined, {
-    timeZone: formatTimeZoneFor(triggerISO),
-  });
+  const triggerTime = formatPayloadDate(triggerISO, language, 'time-only');
   const isDismissed = state === 'dismissed';
 
   const handleDismiss = (): void => {
@@ -81,15 +79,18 @@ export function Alarm(props: CanvasWidgetProps): ReactElement {
     <Card elevated icon={ALARM_ICON} title={label} subtitle={triggerTime}>
       {isDismissed ? (
         <Text as="span" variant="muted">
-          Dismissed
+          {t('alarm.dismissed')}
         </Text>
       ) : (
-        <ButtonGroup aria-label={`${label} alarm actions`} variant="outline">
+        <ButtonGroup
+          aria-label={t('actionsFor', { name: label })}
+          variant="outline"
+        >
           <Button variant="primary" onClick={handleDismiss}>
-            Dismiss
+            {t('actions.dismiss')}
           </Button>
           <Button variant="outline" onClick={handleSnooze}>
-            Snooze 5m
+            {t('alarm.snooze', { minutes: SNOOZE_MINUTES })}
           </Button>
         </ButtonGroup>
       )}

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/NumberLine/index.tsx
-
 /**
  * @fileoverview NumberLine canvas widget
  * @description Private-surface kid homework helper — renders a prompt
@@ -22,9 +20,10 @@
  * @author AMBROISE PARK Consulting
  */
 
-import { useRef, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
-import { Button, Card, Grid, Slider, Text } from '@donotdev/components';
+import { Button, Card, Grid, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   NumberLineActions,
@@ -33,6 +32,8 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { PayloadSlider } from '../shared/controls';
+import { usePayloadState } from '../shared/usePayloadState';
 
 /**
  * `NumberLine` widget component.
@@ -43,8 +44,8 @@ import type { CanvasWidgetProps } from '../../types';
  *
  * Emits:
  * - `set_value` with `{ lineId, value }` on slider commit (drag end).
- * - `submit` with `{ lineId, value }` when the kid taps "Submit", using
- *   the newest ref-tracked slider value.
+ * - `submit` with `{ lineId, value }` when the kid taps "Submit", with
+ *   the slider's latest value.
  *
  * Targets render as a `Grid` of equal columns below the slider, each
  * cell a muted `Text` label. Hidden when `targets` is empty or
@@ -73,20 +74,17 @@ export function NumberLine(props: CanvasWidgetProps): ReactElement {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const payload = props.payload as NumberLinePayload;
   const { lineId, prompt, min, max, step, value, targets, showTicks } = payload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
-  // Uncontrolled slider: local ref holds the latest committed value so
-  // Submit can send the newest answer without React state / re-renders.
-  const latestValue = useRef<number>(value);
+  const [picked, setPicked] = usePayloadState(value);
 
-  const handleValueCommit = (next: number[]): void => {
-    const nextValue = next[0];
-    if (nextValue === undefined) return;
-    latestValue.current = nextValue;
-    props.emit('set_value', { lineId, value: nextValue });
+  const handleCommit = (next: number): void => {
+    setPicked(next);
+    props.emit('set_value', { lineId, value: next });
   };
 
   const handleSubmit = (): void => {
-    props.emit('submit', { lineId, value: latestValue.current });
+    props.emit('submit', { lineId, value: picked });
   };
 
   const hasTargets = Array.isArray(targets) && targets.length > 0;
@@ -94,12 +92,12 @@ export function NumberLine(props: CanvasWidgetProps): ReactElement {
 
   return (
     <Card elevated title={prompt}>
-      <Slider
-        defaultValue={[value]}
+      <PayloadSlider
+        level={picked}
         min={min}
         max={max}
         step={step}
-        onValueCommit={handleValueCommit}
+        onCommit={handleCommit}
         aria-label={prompt}
       />
 
@@ -114,7 +112,7 @@ export function NumberLine(props: CanvasWidgetProps): ReactElement {
       ) : null}
 
       <Button variant="primary" onClick={handleSubmit}>
-        Submit
+        {t('actions.submit')}
       </Button>
     </Card>
   );

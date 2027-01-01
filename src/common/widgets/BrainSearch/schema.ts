@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/BrainSearch/schema.ts
-
 /**
  * @fileoverview BrainSearch widget schemas
  * @description Valibot contracts for the BrainSearch canvas widget. A

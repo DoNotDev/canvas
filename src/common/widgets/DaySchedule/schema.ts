@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/DaySchedule/schema.ts
-
 /**
  * @fileoverview DaySchedule widget schemas
  * @description Valibot schemas + TypeScript types for the `DaySchedule`

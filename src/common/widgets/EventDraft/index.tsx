@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/EventDraft/index.tsx
-
 /**
  * @fileoverview EventDraft canvas widget
  * @description Household-surface human-in-the-loop calendar widget. The
@@ -30,7 +28,7 @@ import {
   Text,
   type DescriptionItem,
 } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   EventDraftActions,
@@ -39,23 +37,13 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
+
+/** The translation function of `useTranslation`. */
+type TFunction = ReturnType<typeof useTranslation>['t'];
 
 /** Lucide icon shown on the Card header. */
 const DRAFT_ICON = 'CalendarPlus';
-
-/**
- * Format an ISO-8601 date-time string for display via `toLocaleString()`.
- * Falls back to the raw ISO input if parsing fails — fail loud rather
- * than silently swallow an invalid draft.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatISO(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, { timeZone: formatTimeZoneFor(iso) });
-}
 
 /**
  * Build the DescriptionList rows for a draft, skipping fields that are
@@ -65,20 +53,33 @@ function formatISO(iso: string): string {
  * @version 0.0.1
  * @since 0.0.1
  */
-function buildItems(payload: EventDraftPayload): DescriptionItem[] {
+function buildItems(
+  payload: EventDraftPayload,
+  t: TFunction,
+  language: string
+): DescriptionItem[] {
   const items: DescriptionItem[] = [
-    { label: 'Start', value: formatISO(payload.startISO) },
-    { label: 'End', value: formatISO(payload.endISO) },
+    {
+      label: t('eventDraft.start'),
+      value: formatPayloadDate(payload.startISO, language, 'datetime'),
+    },
+    {
+      label: t('eventDraft.end'),
+      value: formatPayloadDate(payload.endISO, language, 'datetime'),
+    },
   ];
   if (payload.location) {
-    items.push({ label: 'Location', value: payload.location });
+    items.push({ label: t('eventDraft.location'), value: payload.location });
   }
   if (payload.attendees && payload.attendees.length > 0) {
-    items.push({ label: 'Attendees', value: payload.attendees.join(', ') });
+    items.push({
+      label: t('eventDraft.attendees'),
+      value: payload.attendees.join(', '),
+    });
   }
   if (payload.description) {
     items.push({
-      label: 'Description',
+      label: t('eventDraft.description'),
       value: payload.description satisfies ReactNode,
     });
   }
@@ -114,16 +115,17 @@ function buildItems(payload: EventDraftPayload): DescriptionItem[] {
 export const EventDraft: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const draft = payload as EventDraftPayload;
-  const items = buildItems(draft);
+  const { t, language } = useTranslation(['canvas', 'dndev']);
+  const items = buildItems(draft, t, language);
   const subtitle = draft.calendarId
-    ? `Proposed \u00B7 ${draft.calendarId}`
-    : 'Proposed event';
+    ? t('eventDraft.proposedIn', { calendar: draft.calendarId })
+    : t('eventDraft.proposed');
 
   return (
     <Card elevated icon={DRAFT_ICON} title={draft.title} subtitle={subtitle}>
       <DescriptionList items={items} orientation="horizontal" />
       <ButtonGroup
-        aria-label={`${draft.title} draft actions`}
+        aria-label={t('actionsFor', { name: draft.title })}
         variant="outline"
       >
         <Button
@@ -131,25 +133,25 @@ export const EventDraft: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           icon="Check"
           onClick={() => emit('confirm', { draftId: draft.draftId })}
         >
-          Confirm
+          {t('actions.confirm')}
         </Button>
         <Button
           variant="outline"
           icon="Pencil"
           onClick={() => emit('edit', { draftId: draft.draftId, changes: {} })}
         >
-          Edit
+          {t('actions.edit')}
         </Button>
         <Button
           variant="outline"
           icon="X"
           onClick={() => emit('cancel', { draftId: draft.draftId })}
         >
-          Cancel
+          {t('actions.cancel')}
         </Button>
       </ButtonGroup>
       <Text as="p" level="small" variant="muted">
-        Nothing is written to your calendar until you confirm.
+        {t('eventDraft.note')}
       </Text>
     </Card>
   );

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ConflictResolver/schema.ts
-
 /**
  * @fileoverview ConflictResolver widget schemas
  * @description Valibot contracts for the ConflictResolver canvas widget.

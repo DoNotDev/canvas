@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MailThread/schema.ts
-
 /**
  * @fileoverview MailThread widget schemas
  * @description Valibot contracts for the MailThread canvas widget. A

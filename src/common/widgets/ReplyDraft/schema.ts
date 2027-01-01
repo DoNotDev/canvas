@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ReplyDraft/schema.ts
-
 /**
  * @fileoverview ReplyDraft widget schemas
  * @description Valibot contracts for the ReplyDraft canvas widget. A

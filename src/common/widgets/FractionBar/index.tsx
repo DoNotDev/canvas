@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/FractionBar/index.tsx
-
 /**
  * @fileoverview FractionBar canvas widget
  * @description Private-surface (kid / homework) widget rendering a
@@ -28,21 +26,16 @@
 import type { FC } from 'react';
 
 import { Button, Card, Grid, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   FractionBarActions,
   FractionBarPayloadSchema,
+  MAX_DENOMINATOR,
   type FractionBarPayload,
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Hard ceiling for the denominator. Matches
- * `FractionBarPayloadSchema.denominator.maxValue`. Used as the fallback
- * cap when the payload omits `maxDenominator`.
- */
-const DENOMINATOR_CEILING = 12;
 
 /**
  * Hard floor for the denominator. A fraction bar with zero parts is
@@ -82,11 +75,10 @@ const DENOMINATOR_FLOOR = 1;
 export const FractionBar: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as FractionBarPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
-  const denominatorCap = data.maxDenominator ?? DENOMINATOR_CEILING;
+  const denominatorCap = data.maxDenominator ?? MAX_DENOMINATOR;
 
-  // Clamp display values defensively — the schema guarantees the ranges
-  // are individually valid but does not enforce numerator <= denominator.
   const shadedCount = Math.min(Math.max(data.numerator, 0), data.denominator);
 
   const canDecNumerator = data.numerator > 0;
@@ -108,11 +100,13 @@ export const FractionBar: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                 key={index}
                 variant={isShaded ? 'primary' : 'outline'}
                 fullWidth
-                aria-label={
-                  isShaded
-                    ? `Part ${cellNumber} of ${data.denominator}, shaded`
-                    : `Part ${cellNumber} of ${data.denominator}, empty`
-                }
+                aria-label={t(
+                  isShaded ? 'fraction.partShaded' : 'fraction.partEmpty',
+                  {
+                    part: cellNumber,
+                    total: data.denominator,
+                  }
+                )}
                 aria-pressed={isShaded}
                 onClick={() =>
                   emit('set_numerator', {
@@ -132,73 +126,65 @@ export const FractionBar: FC<CanvasWidgetProps> = ({ payload, emit }) => {
         </Text>
 
         <Grid cols={2} gap="medium">
-          <Card title="Numerator">
+          <Card title={t('fraction.numerator')}>
             <Grid cols={2} gap="tight">
               <Button
                 variant="secondary"
                 icon="Minus"
                 fullWidth
                 disabled={!canDecNumerator}
-                aria-label="Decrease numerator"
+                aria-label={t('fraction.decreaseNumerator')}
                 onClick={() =>
                   emit('set_numerator', {
                     barId: data.barId,
                     numerator: data.numerator - 1,
                   })
                 }
-              >
-                −
-              </Button>
+              />
               <Button
                 variant="secondary"
                 icon="Plus"
                 fullWidth
                 disabled={!canIncNumerator}
-                aria-label="Increase numerator"
+                aria-label={t('fraction.increaseNumerator')}
                 onClick={() =>
                   emit('set_numerator', {
                     barId: data.barId,
                     numerator: data.numerator + 1,
                   })
                 }
-              >
-                +
-              </Button>
+              />
             </Grid>
           </Card>
 
-          <Card title="Denominator">
+          <Card title={t('fraction.denominator')}>
             <Grid cols={2} gap="tight">
               <Button
                 variant="secondary"
                 icon="Minus"
                 fullWidth
                 disabled={!canDecDenominator}
-                aria-label="Decrease denominator"
+                aria-label={t('fraction.decreaseDenominator')}
                 onClick={() =>
                   emit('set_denominator', {
                     barId: data.barId,
                     denominator: data.denominator - 1,
                   })
                 }
-              >
-                −
-              </Button>
+              />
               <Button
                 variant="secondary"
                 icon="Plus"
                 fullWidth
                 disabled={!canIncDenominator}
-                aria-label="Increase denominator"
+                aria-label={t('fraction.increaseDenominator')}
                 onClick={() =>
                   emit('set_denominator', {
                     barId: data.barId,
                     denominator: data.denominator + 1,
                   })
                 }
-              >
-                +
-              </Button>
+              />
             </Grid>
           </Card>
         </Grid>
@@ -215,7 +201,7 @@ export const FractionBar: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             })
           }
         >
-          Submit
+          {t('actions.submit')}
         </Button>
       </Grid>
     </Card>

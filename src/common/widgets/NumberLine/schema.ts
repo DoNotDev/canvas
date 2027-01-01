@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/NumberLine/schema.ts
-
 /**
  * @fileoverview NumberLine widget schemas
  * @description Valibot schemas + TypeScript types for the `NumberLine`

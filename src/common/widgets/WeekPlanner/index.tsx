@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/WeekPlanner/index.tsx
-
 /**
  * @fileoverview WeekPlanner canvas widget
  * @description Household-surface 7-day planner. Renders a `Grid` of seven
@@ -21,6 +19,7 @@
 import type { FC } from 'react';
 
 import { Button, Card, Grid, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   WeekPlannerActions,
@@ -29,9 +28,10 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
 
-/** Short weekday labels in display order starting from Monday = 1. */
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+/** A column's header: `Mon 13`, in the language of the app. */
+const DAY_HEADER = { weekday: 'short', day: 'numeric' } as const;
 
 /**
  * Derive the 7 ISO `YYYY-MM-DD` strings for the week that starts at
@@ -55,20 +55,6 @@ function deriveWeek(weekStartISO: string): readonly string[] {
     days.push(d.toISOString().slice(0, 10));
   }
   return days;
-}
-
-/**
- * Human-readable day header for a column: `Mon 13` style. Falls back to
- * the raw ISO string if the date can't be parsed.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatDayHeader(dateISO: string): string {
-  if (!dateISO) return '';
-  const d = new Date(`${dateISO}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return dateISO;
-  return `${DAY_LABELS[d.getUTCDay()]} ${d.getUTCDate()}`;
 }
 
 /**
@@ -120,6 +106,7 @@ export const WeekPlanner: FC<CanvasWidgetProps> = (props) => {
   const payload = props.payload as WeekPlannerPayload;
   const { emit } = props;
   const { weekStartISO, slots, hourRange } = payload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
 
   const days = deriveWeek(weekStartISO);
   const dayIndex = new Map<string, WeekPlannerPayload['slots']>();
@@ -146,12 +133,14 @@ export const WeekPlanner: FC<CanvasWidgetProps> = (props) => {
     <Grid cols={[1, 2, 4, 7]} gap="tight">
       {days.map((dateISO, index) => {
         const daySlots = dayIndex.get(dateISO) ?? [];
-        const header = formatDayHeader(dateISO) || `Day ${index + 1}`;
+        const header = dateISO
+          ? formatPayloadDate(dateISO, language, DAY_HEADER)
+          : t('week.day', { number: index + 1 });
         return (
           <Card key={dateISO || `col-${index}`} title={header}>
             {daySlots.length === 0 ? (
               <Text variant="muted" as="p">
-                Free
+                {t('week.free')}
               </Text>
             ) : (
               daySlots.map((slot) => {

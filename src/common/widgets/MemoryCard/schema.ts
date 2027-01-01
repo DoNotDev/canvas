@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MemoryCard/schema.ts
-
 /**
  * @fileoverview MemoryCard widget schemas
  * @description Valibot contracts for the MemoryCard canvas widget. A

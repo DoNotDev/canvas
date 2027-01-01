@@ -1,5 +1,3 @@
-// packages/canvas/src/common/catalog.ts
-
 /**
  * @fileoverview Canvas catalog — typed wrappers over core canvas schemas
  * @description The widget registry and validators are owned by

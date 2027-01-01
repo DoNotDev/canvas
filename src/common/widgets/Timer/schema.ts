@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Timer/schema.ts
-
 /**
  * @fileoverview Timer widget schemas
  * @description Valibot schemas + TypeScript types for the `Timer` household

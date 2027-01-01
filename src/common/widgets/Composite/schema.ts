@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Composite/schema.ts
-
 /**
  * @fileoverview Composite widget schemas
  * @description Valibot schemas for the Composite canvas widget — a
@@ -7,19 +5,17 @@
  *   side or stacked (e.g., a `DaySchedule` + a `WeatherCard` in a single
  *   agent reply).
  *
- *   The payload carries an array of child slots. Each slot is deliberately
- *   shallow at this schema layer: we trust the catalog's own
- *   `validateBlock` path at render time to type-check every child's payload
- *   against its registered widget schema. Embedding one schema inside the
- *   other would lock child validation into the parent's parse phase and
- *   break late registration ordering.
+ *   The payload carries an array of child slots. Each slot is shallow at
+ *   this schema layer: `validateBlock` checks every child's kind, payload
+ *   and surface through the widget's `nestedBlocks`, with the same rules as
+ *   a top-level block. Embedding one schema inside the other would break
+ *   late registration ordering.
  *
  *   Composite itself is a pure container — it emits no actions. When a
- *   child widget emits, the Composite component tags the event payload
- *   with the child's `id` so the agent can demultiplex which sub-block
- *   produced it. That means `CompositeActions` stays intentionally empty:
- *   the catalog's `validateEvent` will reject any event directly aimed at
- *   the Composite wrapper.
+ *   child widget emits, the event carries the child's `id` as `childId` and
+ *   is validated against the child's kind. `CompositeActions` stays empty:
+ *   the catalog's `validateEvent` rejects any event aimed at the Composite
+ *   wrapper.
  *
  * @version 0.0.1
  * @since 0.0.1
@@ -31,12 +27,12 @@ import * as v from 'valibot';
 /**
  * A single child slot inside a Composite block.
  *
- * - `id` — stable identifier scoped to this Composite. Echoed back on every
- *   event so the agent can tell which child emitted.
- * - `kind` — the catalog kind of the nested widget. Resolved at render time
- *   via `getWidget(kind)`; unknown kinds render nothing and log a warning.
- * - `payload` — opaque at this layer; validated by the resolved widget's
- *   own schema when the child mounts.
+ * - `id` — stable identifier scoped to this Composite. Set as `childId` on
+ *   every event so the agent can tell which child emitted.
+ * - `kind` — the catalog kind of the nested widget. An unknown kind makes
+ *   `validateBlock` refuse the block.
+ * - `payload` — opaque at this layer; validated by `validateBlock` against
+ *   the child widget's own schema.
  *
  * @version 0.0.1
  * @since 0.0.1
@@ -106,11 +102,9 @@ export type CompositePayload = v.InferOutput<typeof CompositePayloadSchema>;
  * Action vocabulary for the Composite widget.
  *
  * Intentionally empty: Composite is a pure layout container. Children emit
- * their own events; the Composite component re-emits them through the host
- * `emit` with the child `id` attached so the agent can route. Keeping this
- * object typed as `{}` lets the catalog's `validateEvent` reject any event
- * addressed directly at the Composite wrapper with an "unknown action"
- * diagnostic.
+ * their own events, validated against their own kind. Keeping this object
+ * typed as `{}` lets the catalog's `validateEvent` reject any event addressed
+ * directly at the Composite wrapper with an "unknown action" diagnostic.
  *
  * @version 0.0.1
  * @since 0.0.1

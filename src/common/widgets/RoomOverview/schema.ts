@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/RoomOverview/schema.ts
-
 /**
  * @fileoverview RoomOverview widget schemas
  * @description Valibot schemas and inferred types describing the payload and

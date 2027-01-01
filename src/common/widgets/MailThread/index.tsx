@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MailThread/index.tsx
-
 /**
  * @fileoverview MailThread canvas widget
  * @description Private-surface widget rendering the expanded view of a
@@ -33,7 +31,7 @@ import {
   Stack,
   Text,
 } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   MailThreadActions,
@@ -43,46 +41,21 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Compute a two-letter initials fallback for the `Avatar` of a sender
- * when `senderAvatarUrl` is absent. Uses the first letter of the first
- * two whitespace-separated tokens so "So Hee" becomes "SH" and
- * "so.hee@example.com" becomes "S".
- */
-function senderInitials(sender: string): string {
-  const tokens = sender.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return '?';
-  const first = tokens[0]!.charAt(0).toUpperCase();
-  const second = tokens[1]?.charAt(0).toUpperCase() ?? '';
-  return `${first}${second}` || '?';
-}
-
-/**
- * Format an ISO-8601 timestamp via `toLocaleString()`. Falls back to the
- * raw ISO string when the input is not parseable — the schema only
- * guarantees `sentISO` is a string.
- */
-function formatSentAt(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, { timeZone: formatTimeZoneFor(iso) });
-}
+import { formatPayloadDate, initialsOf } from '../shared/text';
 
 /**
  * Render a single message row — avatar + (sender / timestamp) + body.
  * Extracted for readability; not exported.
  */
 const MessageRow: FC<{ message: MailMessage }> = ({ message }) => {
-  const initials = senderInitials(message.sender);
-  const sentAt = formatSentAt(message.sentISO);
+  const { language } = useTranslation(['canvas', 'dndev']);
 
   return (
     <Card>
       <Stack direction="row" gap="medium" align="start">
         <Avatar
           src={message.senderAvatarUrl}
-          fallback={initials}
+          fallback={initialsOf(message.sender.split(' '))}
           alt={message.sender}
         />
         <Stack direction="column" gap="tight">
@@ -91,7 +64,7 @@ const MessageRow: FC<{ message: MailMessage }> = ({ message }) => {
               {message.sender}
             </Text>
             <Text as="span" variant="muted" level="caption">
-              {sentAt}
+              {formatPayloadDate(message.sentISO, language, 'datetime')}
             </Text>
           </Stack>
 
@@ -145,6 +118,7 @@ const MessageRow: FC<{ message: MailMessage }> = ({ message }) => {
 export const MailThread: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const thread = payload as MailThreadPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   return (
     <Stack direction="column" gap="medium">
@@ -159,7 +133,7 @@ export const MailThread: FC<CanvasWidgetProps> = ({ payload, emit }) => {
       </Stack>
 
       <ButtonGroup
-        aria-label={`${thread.subject} thread actions`}
+        aria-label={t('actionsFor', { name: thread.subject })}
         variant="outline"
       >
         <Button
@@ -167,21 +141,21 @@ export const MailThread: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           icon="Reply"
           onClick={() => emit('reply', { threadId: thread.threadId })}
         >
-          Reply
+          {t('actions.reply')}
         </Button>
         <Button
           variant="outline"
           icon="Forward"
           onClick={() => emit('forward', { threadId: thread.threadId })}
         >
-          Forward
+          {t('actions.forward')}
         </Button>
         <Button
           variant="outline"
           icon="Archive"
           onClick={() => emit('archive', { threadId: thread.threadId })}
         >
-          Archive
+          {t('actions.archive')}
         </Button>
       </ButtonGroup>
     </Stack>

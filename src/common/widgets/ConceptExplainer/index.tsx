@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ConceptExplainer/index.tsx
-
 /**
  * @fileoverview ConceptExplainer canvas widget
  * @description Private-surface widget that walks the user through an ordered
@@ -31,6 +29,7 @@ import {
   Text,
   type StepperStep,
 } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ConceptExplainerActions,
@@ -75,6 +74,7 @@ import type { CanvasWidgetProps } from '../../types';
 export const ConceptExplainer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as ConceptExplainerPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const lastIndex = data.steps.length - 1;
   const activeIndex = Math.min(data.currentStepIndex, lastIndex);
@@ -82,9 +82,6 @@ export const ConceptExplainer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   const isFirst = activeIndex === 0;
   const isLast = activeIndex === lastIndex;
 
-  // Stepper only drives the header indicator here; the body lives in the Card
-  // below so the reveal stays one step at a time regardless of Stepper's
-  // internal layout. Empty content per step keeps the header purely visual.
   const stepperSteps: StepperStep[] = data.steps.map((step, index) => ({
     number: index + 1,
     title: step.title,
@@ -110,7 +107,7 @@ export const ConceptExplainer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           disabled={isFirst}
           onClick={() => emit('prev_step', { conceptId: data.conceptId })}
         >
-          Previous
+          {t('actions.previous')}
         </Button>
 
         {isLast ? (
@@ -119,7 +116,7 @@ export const ConceptExplainer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             icon="Check"
             onClick={() => emit('done', { conceptId: data.conceptId })}
           >
-            Done
+            {t('actions.done')}
           </Button>
         ) : (
           <Button
@@ -128,7 +125,7 @@ export const ConceptExplainer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             iconEnd
             onClick={() => emit('next_step', { conceptId: data.conceptId })}
           >
-            Next
+            {t('actions.next')}
           </Button>
         )}
       </Stack>

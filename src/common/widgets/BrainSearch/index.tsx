@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/BrainSearch/index.tsx
-
 /**
  * @fileoverview BrainSearch canvas widget
  * @description Private-surface, tag-first 2nd-brain search results
@@ -96,7 +94,7 @@ export const BrainSearch: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const search = payload as BrainSearchPayload;
   const resultCount = search.results.length;
-  const { t } = useTranslation('dndev');
+  const { t } = useTranslation(['canvas', 'dndev']);
   const activeSet = new Set(search.activeTags);
 
   const handleOpen = (entryId: string): void => {
@@ -111,13 +109,13 @@ export const BrainSearch: FC<CanvasWidgetProps> = ({ payload, emit }) => {
     <Stack gap="medium">
       <Text as="p">
         <Text as="span" variant="muted">
-          {t('canvas.brainSearch.resultsFor')}
+          {`${t('brainSearch.resultsFor')} `}
         </Text>
         <Text as="span" variant="primary">
           {search.query}
         </Text>
         <Text as="span" variant="muted">
-          {` \u00B7 ${resultCount} ${t(resultCount === 1 ? 'canvas.brainSearch.match' : 'canvas.brainSearch.matches')}`}
+          {` \u00B7 ${t('brainSearch.matchCount', { total: resultCount })}`}
         </Text>
       </Text>
 
@@ -126,7 +124,7 @@ export const BrainSearch: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           direction="row"
           gap="tight"
           wrap="wrap"
-          aria-label={t('canvas.brainSearch.tagFiltersLabel')}
+          aria-label={t('brainSearch.tagFiltersLabel')}
         >
           {search.availableTags.map((tag) => {
             const isActive = activeSet.has(tag);
@@ -147,7 +145,7 @@ export const BrainSearch: FC<CanvasWidgetProps> = ({ payload, emit }) => {
 
       {resultCount === 0 ? (
         <Text as="p" variant="muted">
-          {t('canvas.brainSearch.noMatches')}
+          {t('brainSearch.noMatches')}
         </Text>
       ) : (
         <Stack gap="tight">

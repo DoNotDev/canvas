@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Composite/index.tsx
-
 /**
  * @fileoverview Composite canvas widget
  * @description Meta-surface container that nests 2-3 existing catalog
@@ -19,8 +17,8 @@
  *
  *   Event fan-out: Composite does NOT emit its own actions (its
  *   `actions` vocabulary is empty). When a child emits, the Composite
- *   re-emits on the host `emit` with `childId` attached to the payload so
- *   the agent can demultiplex which nested block produced the event.
+ *   passes the child's `id` and `kind` to the host, which validates the
+ *   action against that kind and sets `childId` on the event.
  *
  *   Self-registers with the canvas catalog at module import time so the
  *   `widgets/index.ts` barrel only has to add `import './Composite';`.
@@ -31,7 +29,6 @@
  */
 
 import { Fragment, type FC, type ReactNode } from 'react';
-import * as v from 'valibot';
 
 import { Grid, Stack } from '@donotdev/components';
 
@@ -41,67 +38,50 @@ import {
   type CompositeChild,
   type CompositePayload,
 } from './schema';
-import { getWidget, registerWidget } from '../../catalog';
+import { registerWidget, validateBlock } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
 
 /**
- * Render a single child slot by resolving its `kind` against the catalog
- * AND re-validating the child payload against that widget's payload schema.
+ * Render a single child slot through `validateBlock`, the check a top-level block gets:
+ * an unknown kind or a refused payload renders nothing and logs. Its events carry the
+ * slot's `id` and `kind`, so the host validates them against that kind.
  *
- * The outer `CanvasBlockSchema` parses `payload` as `v.unknown()`, and the
- * `CompositeChildSchema` does the same for each nested child — the catalog
- * is the single place where per-widget payload shapes are enforced.
- * Composite therefore MUST re-run the child's schema before mounting, or
- * an LLM-crafted malformed sub-payload can reach a component that trusts
- * the cast. Unknown kinds and payload mismatches both render nothing and
- * log — matches the `validateBlock` policy of failing closed.
- *
- * @version 0.0.1
+ * @version 0.1.0
  * @since 0.0.1
  */
 function renderChild(
   child: CompositeChild,
   emit: CanvasWidgetProps['emit']
 ): ReactNode {
-  const widget = getWidget(child.kind);
-  if (!widget) {
+  const result = validateBlock(child);
+  if (!result.ok) {
     console.warn(
-      `[canvas] Composite: unknown child kind "${child.kind}" — skipped.`
+      `[canvas] Composite: child "${child.id}" skipped: ${result.reason}`
     );
     return null;
   }
 
-  const parsed = v.safeParse(widget.schema, child.payload);
-  if (!parsed.success) {
-    console.warn(
-      `[canvas] Composite: payload for child "${child.id}" (${child.kind}) rejected — skipped.`
+  const childEmit: CanvasWidgetProps['emit'] = (action, payload, nested) => {
+    emit(
+      action,
+      payload,
+      nested
+        ? { id: `${child.id}/${nested.id}`, kind: nested.kind }
+        : { id: child.id, kind: child.kind }
     );
-    return null;
-  }
-
-  const childEmit: CanvasWidgetProps['emit'] = (action, payload) => {
-    // Tag the event with the child's id so the agent can demultiplex.
-    // `payload` is `unknown` at the interface; spread only when it's an
-    // object so we don't clobber primitives or arrays.
-    const tagged =
-      payload !== null && typeof payload === 'object' && !Array.isArray(payload)
-        ? { ...payload, childId: child.id }
-        : { childId: child.id, value: payload };
-    emit(action, tagged);
   };
 
-  const Component = widget.component;
-  return <Component payload={parsed.output} emit={childEmit} />;
+  const Component = result.widget.component;
+  return <Component payload={result.value.payload} emit={childEmit} />;
 }
 
 /**
  * Composite — 1-3 catalog widgets rendered side by side or stacked.
  *
  * The Composite envelope is validated by the catalog before the component
- * mounts, so the cast to `CompositePayload` is sound. Each nested child's
- * payload is re-validated inside `renderChild` against the child widget's
- * own schema — the outer envelope only locks the wire shape, not per-kind
- * payloads.
+ * mounts, so the cast to `CompositePayload` is sound. `validateBlock` also
+ * checks every child; `renderChild` runs it again for a caller that mounts
+ * the component directly.
  *
  * @example
  * ```tsx
@@ -147,4 +127,6 @@ registerWidget({
   surface: 'meta',
   defaultLifetime: 'ephemeral',
   component: Composite,
+  // why: validateBlock calls this with the output of CompositePayloadSchema
+  nestedBlocks: (payload) => (payload as CompositePayload).children,
 });

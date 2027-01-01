@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Checklist/index.tsx
-
 /**
  * @fileoverview Checklist canvas widget
  * @description Household-surface widget rendering a shared shopping list or
@@ -21,7 +19,7 @@
 
 import type { FC } from 'react';
 
-import { Button, Card, Checkbox, Stack, Text } from '@donotdev/components';
+import { Button, Card, Stack, Text } from '@donotdev/components';
 import { useTranslation } from '@donotdev/core';
 
 import {
@@ -31,14 +29,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Placeholder text emitted by the add affordance. Widgets avoid controlled
- * inputs in v1, so tapping "Add" emits a non-empty placeholder. The agent
- * is expected to re-render the payload with a meaningful item (or the app
- * layer can wrap this widget with an inline editor later).
- */
-const ADD_ITEM_PLACEHOLDER = '(new item)';
+import { PayloadCheckbox } from '../shared/controls';
 
 /**
  * Checklist — titled, ordered list of toggleable items with per-row
@@ -72,7 +63,7 @@ const ADD_ITEM_PLACEHOLDER = '(new item)';
 export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as ChecklistPayload;
-  const { t } = useTranslation('dndev');
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   return (
     <Stack direction="column" gap="medium">
@@ -81,7 +72,7 @@ export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
       </Text>
 
       {data.items.length === 0 ? (
-        <Text variant="muted">{t('canvas.checklist.noItems')}</Text>
+        <Text variant="muted">{t('checklist.noItems')}</Text>
       ) : (
         <Stack direction="column" gap="tight">
           {data.items.map((item) => (
@@ -93,17 +84,17 @@ export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                 justify="between"
               >
                 <Stack direction="row" gap="medium" align="center">
-                  <Checkbox
-                    defaultChecked={item.done}
+                  <PayloadCheckbox
+                    on={item.done}
                     variant="success"
-                    aria-label={t('canvas.checklist.toggleAria', {
+                    aria-label={t('checklist.toggleAria', {
                       text: item.text,
                     })}
-                    onCheckedChange={(next) =>
+                    onSet={(done) =>
                       emit('toggle', {
                         listId: data.listId,
                         itemId: item.itemId,
-                        done: next === true,
+                        done,
                       })
                     }
                   />
@@ -123,7 +114,7 @@ export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                   variant="ghost"
                   icon="X"
                   display="compact"
-                  aria-label={t('canvas.checklist.removeAria', {
+                  aria-label={t('checklist.removeAria', {
                     text: item.text,
                   })}
                   onClick={() =>
@@ -133,7 +124,7 @@ export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                     })
                   }
                 >
-                  {t('canvas.checklist.remove')}
+                  {t('actions.remove')}
                 </Button>
               </Stack>
             </Card>
@@ -147,11 +138,11 @@ export const Checklist: FC<CanvasWidgetProps> = ({ payload, emit }) => {
         onClick={() =>
           emit('add', {
             listId: data.listId,
-            text: ADD_ITEM_PLACEHOLDER,
+            text: t('checklist.addItem'),
           })
         }
       >
-        {t('canvas.checklist.addItem')}
+        {t('checklist.addItem')}
       </Button>
     </Stack>
   );

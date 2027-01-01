@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Quiz/index.tsx
-
 /**
  * @fileoverview Quiz canvas widget
  * @description Private-surface widget rendering a single turn of a
@@ -30,6 +28,7 @@ import {
   Stack,
   Text,
 } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import { QuizActions, QuizPayloadSchema, type QuizPayload } from './schema';
 import { registerWidget } from '../../catalog';
@@ -55,7 +54,8 @@ function progressPercent(turnIndex: number, turnCount: number): number {
  * Payload is validated by the catalog before the component mounts, so the
  * cast to `QuizPayload` is safe. The `RadioGroup` is uncontrolled (no
  * `value`, no `defaultValue`); `onValueChange` fires on every selection
- * and emits `answer` back to the agent with the raw `choiceId`.
+ * and emits `answer` back to the agent with the raw `choiceId`. Each turn
+ * mounts its own group: no choice stays selected from the turn before.
  *
  * @example
  * ```tsx
@@ -85,6 +85,7 @@ function progressPercent(turnIndex: number, turnCount: number): number {
 export const Quiz: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as QuizPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const items = data.choices.map((choice) => ({
     value: choice.choiceId,
@@ -99,7 +100,10 @@ export const Quiz: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           variant="accent"
         />
         <Text variant="muted" level="caption">
-          {`${data.turnIndex + 1} of ${data.turnCount}`}
+          {t('quiz.turn', {
+            current: data.turnIndex + 1,
+            total: data.turnCount,
+          })}
         </Text>
       </Stack>
 
@@ -110,6 +114,7 @@ export const Quiz: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           </Text>
 
           <RadioGroup
+            key={`${data.quizId}-${data.turnIndex}`}
             items={items}
             onValueChange={(choiceId) =>
               emit('answer', { quizId: data.quizId, choiceId })
@@ -124,7 +129,7 @@ export const Quiz: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           icon="SkipForward"
           onClick={() => emit('skip', { quizId: data.quizId })}
         >
-          Skip
+          {t('actions.skip')}
         </Button>
       ) : null}
     </Stack>

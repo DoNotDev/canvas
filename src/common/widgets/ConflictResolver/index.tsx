@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ConflictResolver/index.tsx
-
 /**
  * @fileoverview ConflictResolver canvas widget
  * @description Renders a calendar conflict — two or more events overlapping
@@ -21,7 +19,7 @@
 import type { FC } from 'react';
 
 import { Button, ButtonGroup, Card, Stack, Text } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ConflictResolverActions,
@@ -30,6 +28,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
 
 /**
  * Map an event's optional `importance` hint to a `Text` theme variant for
@@ -45,47 +44,23 @@ const IMPORTANCE_VARIANT = {
 } as const;
 
 /**
- * Human-readable label for the importance badge. Widget-internal copy —
- * product-facing strings live in `message` on the payload.
+ * Format an ISO-8601 range as a compact `start – end` text. A bound that is
+ * not a date shows as the agent wrote it.
  *
  * @version 0.0.1
  * @since 0.0.1
  */
-const IMPORTANCE_LABEL = {
-  low: 'Low',
-  normal: 'Normal',
-  high: 'High',
-} as const;
-
-/**
- * Format an ISO-8601 range as a compact `start – end` string using the
- * runtime's default locale. Falls back to the raw ISO strings when either
- * bound is unparseable (the schema only guarantees they are strings, not
- * valid dates).
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatRange(startISO: string, endISO: string): string {
-  const start = new Date(startISO);
-  const end = new Date(endISO);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return `${startISO} \u2013 ${endISO}`;
-  }
-  // The app's zone (i18n.timeZone), not the machine's
-  const timeZone = formatTimeZoneFor(startISO);
-  const fmt = new Intl.DateTimeFormat(undefined, {
+function formatRange(
+  startISO: string,
+  endISO: string,
+  language: string
+): string {
+  const start = formatPayloadDate(startISO, language, {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone,
   });
-  const timeOnly = new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone,
-  });
-  return `${fmt.format(start)} \u2013 ${timeOnly.format(end)}`;
+  return `${start} \u2013 ${formatPayloadDate(endISO, language, 'time-only')}`;
 }
 
 /**
@@ -99,9 +74,9 @@ function formatRange(startISO: string, endISO: string): string {
  * - Optional `message` renders as a paragraph above the event cards.
  * - Each event renders as a `Card` (title, subtitle = time range) with
  *   body holding location (if set) and an importance badge (if set), and
- *   a `ButtonGroup` of two actions: "Keep this" and "Reschedule +1h".
- * - "Reschedule +1h" emits `newStartISO = event.endISO`, shifting the
- *   event by its own duration — the spec's canonical quick-reschedule.
+ *   a `ButtonGroup` of two actions: keep the event, or move it to the
+ *   time it now ends. The move emits `newStartISO = event.endISO`,
+ *   shifting the event by its own duration.
  *
  * @component
  * @example
@@ -139,6 +114,7 @@ function formatRange(startISO: string, endISO: string): string {
 export const ConflictResolver: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const { conflictId, message, events } = payload as ConflictResolverPayload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
 
   return (
     <Stack gap="medium">
@@ -148,7 +124,7 @@ export const ConflictResolver: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           <Card
             key={event.eventId}
             title={event.title}
-            subtitle={formatRange(event.startISO, event.endISO)}
+            subtitle={formatRange(event.startISO, event.endISO, language)}
           >
             <Stack gap="tight">
               {event.location ? (
@@ -156,11 +132,11 @@ export const ConflictResolver: FC<CanvasWidgetProps> = ({ payload, emit }) => {
               ) : null}
               {event.importance ? (
                 <Text as="span" variant={IMPORTANCE_VARIANT[event.importance]}>
-                  {IMPORTANCE_LABEL[event.importance]}
+                  {t(`conflict.importance.${event.importance}`)}
                 </Text>
               ) : null}
               <ButtonGroup
-                aria-label={`Resolve ${event.title}`}
+                aria-label={t('conflict.resolve', { title: event.title })}
                 variant="outline"
               >
                 <Button
@@ -169,7 +145,7 @@ export const ConflictResolver: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                     emit('pick', { conflictId, eventId: event.eventId })
                   }
                 >
-                  Keep this
+                  {t('conflict.keep')}
                 </Button>
                 <Button
                   variant="outline"
@@ -181,7 +157,13 @@ export const ConflictResolver: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                     })
                   }
                 >
-                  Reschedule +1h
+                  {t('conflict.moveTo', {
+                    time: formatPayloadDate(
+                      event.endISO,
+                      language,
+                      'time-only'
+                    ),
+                  })}
                 </Button>
               </ButtonGroup>
             </Stack>

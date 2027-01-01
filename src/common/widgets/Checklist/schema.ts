@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Checklist/schema.ts
-
 /**
  * @fileoverview Checklist widget schemas
  * @description Valibot schemas + TypeScript types for the `Checklist`

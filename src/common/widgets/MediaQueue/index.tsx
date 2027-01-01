@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MediaQueue/index.tsx
-
 /**
  * @fileoverview MediaQueue canvas widget
  * @description Household-surface widget rendering the up-next track list
@@ -12,7 +10,7 @@
  *   The component never mutates the queue directly — every user
  *   interaction emits a catalog-validated action back to the agent via
  *   the `emit` prop supplied by `CanvasHost`. Reorder is expressed as
- *   `{ fromIndex, toIndex }`; v1 uses up/down buttons (no DnD).
+ *   `{ itemId, fromIndex, toIndex }`; v1 uses up/down buttons (no DnD).
  *
  * @version 0.0.1
  * @since 0.0.1
@@ -22,6 +20,7 @@
 import type { FC } from 'react';
 
 import { Avatar, Button, Card, Stack, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   MediaQueueActions,
@@ -30,17 +29,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Initials fallback for `Avatar` when an item has no `coverUrl`. Uses
- * the first letter of the title + first letter of the artist so the
- * placeholder reads as "track-ish" rather than as a user avatar.
- */
-function coverFallback(title: string, artist: string): string {
-  const t = title.trim().charAt(0).toUpperCase();
-  const a = artist.trim().charAt(0).toUpperCase();
-  return `${t}${a}` || '?';
-}
+import { initialsOf } from '../shared/text';
 
 /**
  * MediaQueue — ordered up-next track list with per-row controls.
@@ -74,12 +63,13 @@ function coverFallback(title: string, artist: string): string {
 export const MediaQueue: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as MediaQueuePayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
   const total = data.items.length;
 
   if (total === 0) {
     return (
       <Card elevated>
-        <Text variant="muted">Queue is empty.</Text>
+        <Text variant="muted">{t('media.queueEmpty')}</Text>
       </Card>
     );
   }
@@ -95,7 +85,7 @@ export const MediaQueue: FC<CanvasWidgetProps> = ({ payload, emit }) => {
               <Stack direction="row" gap="medium" align="center">
                 <Avatar
                   src={item.coverUrl}
-                  fallback={coverFallback(item.title, item.artist)}
+                  fallback={initialsOf([item.title, item.artist])}
                   alt={item.title}
                 />
                 <Stack direction="column" gap="none">
@@ -109,49 +99,51 @@ export const MediaQueue: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                     variant="primary"
                     icon="Play"
                     display="compact"
-                    aria-label={`Play ${item.title} now`}
+                    aria-label={t('media.playNowAria', { title: item.title })}
                     onClick={() => emit('play_now', { itemId: item.itemId })}
                   >
-                    Play now
+                    {t('media.playNow')}
                   </Button>
                   <Button
                     variant="ghost"
                     icon="ChevronUp"
                     display="compact"
                     disabled={isFirst}
-                    aria-label={`Move ${item.title} up`}
+                    aria-label={t('media.moveUpAria', { title: item.title })}
                     onClick={() =>
                       emit('reorder', {
+                        itemId: item.itemId,
                         fromIndex: index,
                         toIndex: index - 1,
                       })
                     }
                   >
-                    Move up
+                    {t('media.moveUp')}
                   </Button>
                   <Button
                     variant="ghost"
                     icon="ChevronDown"
                     display="compact"
                     disabled={isLast}
-                    aria-label={`Move ${item.title} down`}
+                    aria-label={t('media.moveDownAria', { title: item.title })}
                     onClick={() =>
                       emit('reorder', {
+                        itemId: item.itemId,
                         fromIndex: index,
                         toIndex: index + 1,
                       })
                     }
                   >
-                    Move down
+                    {t('media.moveDown')}
                   </Button>
                   <Button
                     variant="ghost"
                     icon="X"
                     display="compact"
-                    aria-label={`Remove ${item.title} from queue`}
+                    aria-label={t('media.removeAria', { title: item.title })}
                     onClick={() => emit('remove', { itemId: item.itemId })}
                   >
-                    Remove
+                    {t('actions.remove')}
                   </Button>
                 </Stack>
               </Stack>

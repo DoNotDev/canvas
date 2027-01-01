@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/FractionBar/schema.ts
-
 /**
  * @fileoverview FractionBar widget schemas
  * @description Valibot schemas + TypeScript types for the `FractionBar`
@@ -19,6 +17,9 @@
  */
 
 import * as v from 'valibot';
+
+/** The most parts one bar shows: the limit of the payload and of the `+` control. */
+export const MAX_DENOMINATOR = 12;
 
 /**
  * Payload describing a single fraction-manipulator bar.
@@ -52,9 +53,14 @@ export const FractionBarPayloadSchema = v.object({
   barId: v.string(),
   prompt: v.string(),
   numerator: v.pipe(v.number(), v.integer(), v.minValue(0)),
-  denominator: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(12)),
+  denominator: v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(1),
+    v.maxValue(MAX_DENOMINATOR)
+  ),
   maxDenominator: v.optional(
-    v.pipe(v.number(), v.integer(), v.minValue(2), v.maxValue(12))
+    v.pipe(v.number(), v.integer(), v.minValue(2), v.maxValue(MAX_DENOMINATOR))
   ),
 });
 

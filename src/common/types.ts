@@ -1,5 +1,3 @@
-// packages/canvas/src/common/types.ts
-
 /**
  * @fileoverview Canvas UI-side types
  * @description Isomorphic types (WidgetDef, CanvasSurface, etc.) come from

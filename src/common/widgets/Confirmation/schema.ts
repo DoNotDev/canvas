@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Confirmation/schema.ts
-
 /**
  * @fileoverview Confirmation widget schemas
  * @description Valibot schemas for the `Confirmation` canvas widget — a

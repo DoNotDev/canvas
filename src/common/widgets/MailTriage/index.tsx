@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MailTriage/index.tsx
-
 /**
  * @fileoverview MailTriage canvas widget
  * @description Private-surface widget rendering an inbox-like table of
@@ -36,7 +34,7 @@ import {
   type BadgeVariant,
   type TableColumn,
 } from '@donotdev/components';
-import { formatTimeZoneFor, useTranslation } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   MailTriageActions,
@@ -45,6 +43,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate, initialsOf } from '../shared/text';
 
 /** A flag value carried by `MailRow.flags`. */
 type MailFlag = 'important' | 'starred' | 'attachment' | 'calendar';
@@ -71,34 +70,6 @@ function badgeVariantFor(flag: MailFlag): BadgeVariant {
 }
 
 /**
- * Compute initials for the sender avatar fallback. Uses the first letter
- * of the first two whitespace-separated words so `"So Hee Park"` ->
- * `"SH"`, `"alerts@github.com"` -> `"A"`.
- */
-function senderInitials(sender: string): string {
-  const parts = sender.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  const first = parts[0]?.charAt(0).toUpperCase() ?? '';
-  const second = parts[1]?.charAt(0).toUpperCase() ?? '';
-  return `${first}${second}` || '?';
-}
-
-/**
- * Format an ISO timestamp as a short locale time label. Falls back to
- * the raw string when the value is not parseable — the schema only
- * guarantees `receivedISO` is a string.
- */
-function formatReceived(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: formatTimeZoneFor(iso),
-  });
-}
-
-/**
  * Render the Sender cell: avatar + (optionally-bold) sender name. Unread
  * rows render the sender in the default text variant; read rows fade to
  * muted to mimic standard inbox affordances.
@@ -108,7 +79,7 @@ function renderSenderCell(_: unknown, row: MailRow): ReactElement {
     <Stack direction="row" gap="medium" align="center">
       <Avatar
         src={row.senderAvatarUrl}
-        fallback={senderInitials(row.sender)}
+        fallback={initialsOf(row.sender.split(' '))}
         alt={row.sender}
       />
       <Text as="span" variant={row.unread ? undefined : 'muted'}>
@@ -125,7 +96,8 @@ function renderSenderCell(_: unknown, row: MailRow): ReactElement {
  * `starred`) all render here; only the latter two are user-settable via
  * the `flag` action.
  */
-function renderSubjectCell(_: unknown, row: MailRow): ReactElement {
+function SubjectCell({ row }: { readonly row: MailRow }): ReactElement {
+  const { t } = useTranslation(['canvas', 'dndev']);
   return (
     <Stack direction="column" gap="none">
       <Stack direction="row" gap="tight" align="center">
@@ -135,7 +107,7 @@ function renderSubjectCell(_: unknown, row: MailRow): ReactElement {
         {row.flags && row.flags.length > 0
           ? row.flags.map((flag) => (
               <Badge as="span" key={flag} variant={badgeVariantFor(flag)}>
-                {flag}
+                {t(`mailTriage.flags.${flag}`)}
               </Badge>
             ))
           : null}
@@ -148,12 +120,13 @@ function renderSubjectCell(_: unknown, row: MailRow): ReactElement {
 }
 
 /**
- * Render the Received cell: short locale time.
+ * The Received cell: a short time in the language of the app.
  */
-function renderReceivedCell(_: unknown, row: MailRow): ReactElement {
+function ReceivedCell({ row }: { readonly row: MailRow }): ReactElement {
+  const { language } = useTranslation(['canvas', 'dndev']);
   return (
     <Text as="span" variant="muted" level="caption">
-      {formatReceived(row.receivedISO)}
+      {formatPayloadDate(row.receivedISO, language, 'time-only')}
     </Text>
   );
 }
@@ -201,35 +174,34 @@ function renderReceivedCell(_: unknown, row: MailRow): ReactElement {
 export const MailTriage: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as MailTriagePayload;
-  const { t } = useTranslation('dndev');
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   /**
-   * Column definitions. `render` is declared per-column; the cell-render
-   * helpers are module-scoped to avoid per-row closure allocation.
+   * Column definitions, one `render` per column.
    */
   const columns: TableColumn<MailRow>[] = [
     {
       key: 'sender',
-      title: t('canvas.mailTriage.columns.sender'),
+      title: t('mailTriage.columns.sender'),
       dataIndex: 'sender',
       render: renderSenderCell,
     },
     {
       key: 'subject',
-      title: t('canvas.mailTriage.columns.subject'),
+      title: t('mailTriage.columns.subject'),
       dataIndex: 'subject',
-      render: renderSubjectCell,
+      render: (_, row) => <SubjectCell row={row} />,
     },
     {
       key: 'received',
-      title: t('canvas.mailTriage.columns.received'),
+      title: t('mailTriage.columns.received'),
       dataIndex: 'receivedISO',
       align: 'end',
-      render: renderReceivedCell,
+      render: (_, row) => <ReceivedCell row={row} />,
     },
     {
       key: 'actions',
-      title: t('canvas.mailTriage.columns.actions'),
+      title: t('mailTriage.columns.actions'),
       align: 'end',
       render: (_, row) => (
         <Stack direction="row" gap="tight" justify="end" align="center">
@@ -237,31 +209,31 @@ export const MailTriage: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             variant="ghost"
             icon="Inbox"
             display="compact"
-            aria-label={t('canvas.mailTriage.actions.archiveAria', {
+            aria-label={t('mailTriage.archiveAria', {
               subject: row.subject,
             })}
             action={() =>
               Promise.resolve(emit('archive', { rowId: row.rowId }))
             }
           >
-            {t('canvas.mailTriage.actions.archive')}
+            {t('actions.archive')}
           </ActionButton>
           <ActionButton
             variant="ghost"
             icon="Reply"
             display="compact"
-            aria-label={t('canvas.mailTriage.actions.replyAria', {
+            aria-label={t('mailTriage.replyAria', {
               subject: row.subject,
             })}
             action={() => Promise.resolve(emit('reply', { rowId: row.rowId }))}
           >
-            {t('canvas.mailTriage.actions.reply')}
+            {t('actions.reply')}
           </ActionButton>
           <ActionButton
             variant="ghost"
             icon="Star"
             display="compact"
-            aria-label={t('canvas.mailTriage.actions.flagAria', {
+            aria-label={t('mailTriage.flagAria', {
               subject: row.subject,
             })}
             action={() =>
@@ -270,18 +242,18 @@ export const MailTriage: FC<CanvasWidgetProps> = ({ payload, emit }) => {
               )
             }
           >
-            {t('canvas.mailTriage.actions.flag')}
+            {t('mailTriage.flag')}
           </ActionButton>
           <ActionButton
             variant="primary"
             icon="Mail"
             display="compact"
-            aria-label={t('canvas.mailTriage.actions.openAria', {
+            aria-label={t('mailTriage.openAria', {
               subject: row.subject,
             })}
             action={() => Promise.resolve(emit('open', { rowId: row.rowId }))}
           >
-            {t('canvas.mailTriage.actions.open')}
+            {t('actions.open')}
           </ActionButton>
         </Stack>
       ),
@@ -297,7 +269,7 @@ export const MailTriage: FC<CanvasWidgetProps> = ({ payload, emit }) => {
       ) : null}
 
       {data.rows.length === 0 ? (
-        <Text variant="muted">{t('canvas.mailTriage.noMessages')}</Text>
+        <Text variant="muted">{t('mailTriage.noMessages')}</Text>
       ) : (
         <DataTable<MailRow> data={data.rows} columns={columns} />
       )}

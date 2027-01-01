@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/WeatherCard/index.tsx
-
 /**
  * @fileoverview WeatherCard canvas widget
  * @description Household-surface, read-only weather widget. Shows current
@@ -18,6 +16,7 @@
 import type { FC } from 'react';
 
 import { Card, Grid, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   WeatherCardActions,
@@ -27,6 +26,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
 
 /**
  * Map a closed-vocabulary `condition` to its lucide-react icon name.
@@ -63,38 +63,15 @@ function displayTemp(tempC: number, unit: 'C' | 'F' | undefined): number {
   return Math.round(tempC);
 }
 
-/**
- * Format an hourly-forecast cell's time label as `HH:00` in UTC.
- *
- * Falls back to the raw `timeISO` string if the value can't be parsed —
- * keeps the widget resilient to unexpected agent input without silently
- * hiding data.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatHour(timeISO: string): string {
-  const d = new Date(timeISO);
-  if (Number.isNaN(d.getTime())) return timeISO;
-  return `${String(d.getUTCHours()).padStart(2, '0')}:00`;
-}
+/** An hourly cell's label. Forecast times are read in UTC, as the agent wrote them. */
+const HOUR_LABEL = {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC',
+} as const;
 
-/** Short weekday labels indexed by `Date.getUTCDay()` (0 = Sunday). */
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
-/**
- * Format a daily-forecast cell's label as a short weekday (`Mon`, `Tue`…).
- *
- * Falls back to the raw `timeISO` string if the value can't be parsed.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatDay(timeISO: string): string {
-  const d = new Date(timeISO);
-  if (Number.isNaN(d.getTime())) return timeISO;
-  return DAY_LABELS[d.getUTCDay()] ?? timeISO;
-}
+/** A daily cell's label: the short weekday, in UTC like the hours. */
+const DAY_LABEL = { weekday: 'short', timeZone: 'UTC' } as const;
 
 /**
  * WeatherCard — current conditions + optional hourly & daily forecasts.
@@ -102,7 +79,7 @@ function formatDay(timeISO: string): string {
  * Layout:
  * - Outer `Card` titled with the location and iconned by the current
  *   condition. Its content is the big current temperature and a muted
- *   subtitle echoing the condition key.
+ *   subtitle naming the condition.
  * - If `hourly` is present, a `Grid` of small cards (time, temp, icon).
  * - If `daily` is present, a `Grid` of small cards (day, temp, icon).
  *
@@ -132,6 +109,7 @@ export const WeatherCard: FC<CanvasWidgetProps> = (props) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const payload = props.payload as WeatherCardPayload;
   const { location, current, hourly, daily, unit } = payload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
 
   const unitSuffix = unit === 'F' ? 'F' : 'C';
   const currentTemp = `${displayTemp(current.tempC, unit)}\u00B0${unitSuffix}`;
@@ -142,7 +120,7 @@ export const WeatherCard: FC<CanvasWidgetProps> = (props) => {
       elevated
       icon={currentIcon}
       title={location}
-      subtitle={current.condition}
+      subtitle={t(`weather.${current.condition}`)}
     >
       <Text level="h1" as="p">
         {currentTemp}
@@ -154,7 +132,7 @@ export const WeatherCard: FC<CanvasWidgetProps> = (props) => {
             <Card
               key={`h-${slot.timeISO}`}
               icon={CONDITION_ICONS[slot.condition]}
-              title={formatHour(slot.timeISO)}
+              title={formatPayloadDate(slot.timeISO, language, HOUR_LABEL)}
               subtitle={`${displayTemp(slot.tempC, unit)}\u00B0${unitSuffix}`}
             />
           ))}
@@ -167,7 +145,7 @@ export const WeatherCard: FC<CanvasWidgetProps> = (props) => {
             <Card
               key={`d-${slot.timeISO}`}
               icon={CONDITION_ICONS[slot.condition]}
-              title={formatDay(slot.timeISO)}
+              title={formatPayloadDate(slot.timeISO, language, DAY_LABEL)}
               subtitle={`${displayTemp(slot.tempC, unit)}\u00B0${unitSuffix}`}
             />
           ))}

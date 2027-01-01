@@ -1,13 +1,11 @@
-// packages/canvas/src/common/widgets/DaySchedule/index.tsx
-
 /**
  * @fileoverview DaySchedule canvas widget
  * @description Household-surface widget rendering today's events as a
  *   time-anchored stack — a date heading followed by a vertical stack of
- *   event cards. Each card shows the time range, title, optional location,
+ *   event cards. Each card shows the time range, title (the button that opens the event), optional location,
  *   a `Badge` for the event kind, and a "done" toggle affordance.
  *
- *   The component never calls the calendar backend directly — card clicks
+ *   The component never calls the calendar backend directly — title clicks
  *   emit `open_event` and the done-toggle emits `mark_done`, both routed
  *   through the catalog-validated `emit` prop supplied by `CanvasHost`.
  *
@@ -19,10 +17,10 @@
  * @author AMBROISE PARK Consulting
  */
 
-import type { FC, MouseEvent } from 'react';
+import type { FC } from 'react';
 
 import { Badge, Button, Card, Stack, Text } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   DayScheduleActions,
@@ -32,13 +30,15 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
+
+/** The title is the control that opens the event: it keeps the title's colour. */
+const titleButtonStyle = { color: 'inherit' } as const;
 
 /**
  * Map an event `kind` to a `Badge` variant.
  *
  * Kept deliberately narrow: no user-facing copy here, just visual mapping.
- * The kind's own string doubles as the badge label (capitalised in the
- * renderer).
  */
 function badgeVariantFor(
   kind: ScheduleEvent['kind']
@@ -58,54 +58,13 @@ function badgeVariantFor(
 }
 
 /**
- * Format an ISO timestamp as a 2-digit hour:minute label using the
- * runtime's default locale. Invalid timestamps fall back to the raw
- * string — the schema only guarantees `startISO` is a string.
- */
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: formatTimeZoneFor(iso),
-  });
-}
-
-/**
- * Format the date heading shown above the event stack. Falls back to the
- * raw `dateISO` when the string is not a parseable date.
- */
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    // The app's zone; a calendar date (YYYY-MM-DD) reads as written
-    timeZone: formatTimeZoneFor(iso),
-  });
-}
-
-/**
- * Capitalise the first letter of a string. Used for badge labels.
- */
-function capitalise(value: string): string {
-  return value.length === 0
-    ? value
-    : `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
-}
-
-/**
  * Build the time-range label — `"09:00 – 09:15"` with an en-dash, or just
  * the start time when no `endISO` is supplied.
  */
-function timeRangeLabel(event: ScheduleEvent): string {
-  const start = formatTime(event.startISO);
+function timeRangeLabel(event: ScheduleEvent, language: string): string {
+  const start = formatPayloadDate(event.startISO, language, 'time-only');
   if (!event.endISO) return start;
-  return `${start} \u2013 ${formatTime(event.endISO)}`;
+  return `${start} \u2013 ${formatPayloadDate(event.endISO, language, 'time-only')}`;
 }
 
 /**
@@ -140,15 +99,16 @@ function timeRangeLabel(event: ScheduleEvent): string {
 export const DaySchedule: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as DaySchedulePayload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
 
   return (
     <Stack direction="column" gap="medium">
       <Text as="h2" level="h2">
-        {formatDate(data.dateISO)}
+        {formatPayloadDate(data.dateISO, language, 'full')}
       </Text>
 
       {data.events.length === 0 ? (
-        <Text variant="muted">No events scheduled.</Text>
+        <Text variant="muted">{t('daySchedule.noEvents')}</Text>
       ) : (
         <Stack direction="column" gap="tight">
           {data.events.map((event) => {
@@ -156,11 +116,7 @@ export const DaySchedule: FC<CanvasWidgetProps> = ({ payload, emit }) => {
               emit('open_event', { eventId: event.eventId });
             };
 
-            const handleToggleDone = (
-              e: MouseEvent<HTMLButtonElement>
-            ): void => {
-              // Prevent the card's click handler from also firing.
-              e.stopPropagation();
+            const handleToggleDone = (): void => {
               emit('mark_done', {
                 eventId: event.eventId,
                 done: !event.done,
@@ -168,7 +124,7 @@ export const DaySchedule: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             };
 
             return (
-              <Card key={event.eventId} onClick={handleOpen} clickable>
+              <Card key={event.eventId}>
                 <Stack
                   direction="row"
                   gap="medium"
@@ -178,15 +134,23 @@ export const DaySchedule: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                   <Stack direction="column" gap="tight">
                     <Stack direction="row" gap="tight" align="center">
                       <Text as="span" variant="muted" level="caption">
-                        {timeRangeLabel(event)}
+                        {timeRangeLabel(event, language)}
                       </Text>
                       <Badge as="span" variant={badgeVariantFor(event.kind)}>
-                        {capitalise(event.kind)}
+                        {t(`daySchedule.kinds.${event.kind}`)}
                       </Badge>
                     </Stack>
 
                     <Text as="h3" level="h3">
-                      {event.title}
+                      <Button
+                        variant="link"
+                        display="full"
+                        wrap
+                        style={titleButtonStyle}
+                        onClick={handleOpen}
+                      >
+                        {event.title}
+                      </Button>
                     </Text>
 
                     {event.location ? (
@@ -200,12 +164,12 @@ export const DaySchedule: FC<CanvasWidgetProps> = ({ payload, emit }) => {
                     variant={event.done ? 'primary' : 'ghost'}
                     icon={event.done ? 'CheckCircle2' : 'Circle'}
                     onClick={handleToggleDone}
-                    aria-label={
-                      event.done ? 'Mark as not done' : 'Mark as done'
-                    }
+                    aria-label={t('daySchedule.doneAria', {
+                      title: event.title,
+                    })}
                     aria-pressed={event.done ?? false}
                   >
-                    {event.done ? 'Done' : 'Mark done'}
+                    {t(event.done ? 'actions.done' : 'daySchedule.markDone')}
                   </Button>
                 </Stack>
               </Card>

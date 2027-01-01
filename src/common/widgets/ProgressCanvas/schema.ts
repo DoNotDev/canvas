@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ProgressCanvas/schema.ts
-
 /**
  * @fileoverview ProgressCanvas widget schemas
  * @description Valibot schemas + TypeScript types for the `ProgressCanvas`

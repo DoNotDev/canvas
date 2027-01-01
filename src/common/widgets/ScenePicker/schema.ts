@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ScenePicker/schema.ts
-
 /**
  * @fileoverview ScenePicker widget schemas
  * @description Valibot contracts for the ScenePicker canvas widget. A

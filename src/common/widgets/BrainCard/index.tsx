@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/BrainCard/index.tsx
-
 /**
  * @fileoverview BrainCard canvas widget
  * @description Private-surface preview of a single 2nd-brain (personal
@@ -24,7 +22,15 @@
 
 import type { FC } from 'react';
 
-import { Button, ButtonGroup, Card, Tag, Text } from '@donotdev/components';
+import {
+  Button,
+  ButtonGroup,
+  Card,
+  Stack,
+  Tag,
+  Text,
+} from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   BrainCardActions,
@@ -33,25 +39,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Format an ISO-8601 timestamp as a short UTC date (`YYYY-MM-DD`).
- *
- * Falls back to the raw input if the value can't be parsed — keeps the
- * widget resilient to unexpected agent input without silently hiding
- * data.
- *
- * @version 0.0.1
- * @since 0.0.1
- */
-function formatCreatedDate(createdISO: string): string {
-  const d = new Date(createdISO);
-  if (Number.isNaN(d.getTime())) return createdISO;
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
+import { formatPayloadDate } from '../shared/text';
 
 /**
  * BrainCard canvas widget component.
@@ -82,8 +70,9 @@ function formatCreatedDate(createdISO: string): string {
 export const BrainCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const entry = payload as BrainCardPayload;
+  const { t, language } = useTranslation(['canvas', 'dndev']);
   const subtitle = entry.createdISO
-    ? formatCreatedDate(entry.createdISO)
+    ? formatPayloadDate(entry.createdISO, language, 'medium')
     : undefined;
   const isPinned = entry.pinned === true;
   const hasTags = entry.tags.length > 0;
@@ -98,15 +87,15 @@ export const BrainCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
       <Text as="p">{entry.snippet}</Text>
 
       {hasTags ? (
-        <Text as="div">
+        <Stack direction="row" gap="tight" wrap="wrap">
           {entry.tags.map((tag) => (
             <Tag key={tag}>{tag}</Tag>
           ))}
-        </Text>
+        </Stack>
       ) : null}
 
       <ButtonGroup
-        aria-label={`${entry.title} entry actions`}
+        aria-label={t('actionsFor', { name: entry.title })}
         variant="outline"
       >
         <Button
@@ -116,14 +105,14 @@ export const BrainCard: FC<CanvasWidgetProps> = ({ payload, emit }) => {
             emit('pin', { entryId: entry.entryId, pinned: !isPinned })
           }
         >
-          {isPinned ? 'Unpin' : 'Pin'}
+          {t(isPinned ? 'actions.unpin' : 'actions.pin')}
         </Button>
         <Button
           variant="outline"
           icon="Archive"
           onClick={() => emit('archive', { entryId: entry.entryId })}
         >
-          Archive
+          {t('actions.archive')}
         </Button>
       </ButtonGroup>
     </Card>

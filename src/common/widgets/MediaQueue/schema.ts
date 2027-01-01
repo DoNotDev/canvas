@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/MediaQueue/schema.ts
-
 /**
  * @fileoverview MediaQueue widget schemas
  * @description Valibot schemas + TypeScript types for the `MediaQueue`
@@ -103,20 +101,22 @@ export const RemoveItemActionSchema = v.object({
 });
 
 /**
- * Action schema — user reordered the queue by moving a row from
- * `fromIndex` to `toIndex`. Both indices are non-negative integers into
- * `items`. The agent is the source of truth for bounds — the widget does
- * not clamp.
+ * Action schema — user reordered the queue by moving the row `itemId` from
+ * `fromIndex` to `toIndex`. Both indices are non-negative integers into the
+ * `items` the user saw: when the queue has changed since, `itemId` says which
+ * track was meant. The agent is the source of truth for bounds — the widget
+ * does not clamp.
  *
  * @example
  * ```ts
- * emit('reorder', { fromIndex: 3, toIndex: 2 });
+ * emit('reorder', { itemId: 't4', fromIndex: 3, toIndex: 2 });
  * ```
  *
  * @version 0.0.1
  * @since 0.0.1
  */
 export const ReorderActionSchema = v.object({
+  itemId: v.string(),
   fromIndex: v.pipe(v.number(), v.integer(), v.minValue(0)),
   toIndex: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });

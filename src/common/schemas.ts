@@ -1,5 +1,3 @@
-// packages/canvas/src/common/schemas.ts
-
 /**
  * @fileoverview Canvas schemas re-export
  * @description Schemas and canvas types ship from @donotdev/core (which

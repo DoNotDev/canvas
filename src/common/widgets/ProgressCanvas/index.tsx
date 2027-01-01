@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ProgressCanvas/index.tsx
-
 /**
  * @fileoverview ProgressCanvas canvas widget
  * @description Meta-surface "working on it…" card the agent shows during a
@@ -29,7 +27,7 @@
 import type { FC, ReactElement } from 'react';
 
 import { Button, Card, Spinner, Stack, Text } from '@donotdev/components';
-import { formatTimeZoneFor } from '@donotdev/core';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ProgressCanvasActions,
@@ -39,6 +37,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { formatPayloadDate } from '../shared/text';
 
 /**
  * Glyph character for a tick's state column. Kept as plain Unicode so the
@@ -80,38 +79,18 @@ function variantFor(
   }
 }
 
-/**
- * Format an ISO-8601 timestamp for the muted right-column marker. Falls
- * back to the raw string if `Date` rejects it — the schema only enforces
- * "is a string", so we stay robust against agent-side formatting drift.
- */
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleTimeString(undefined, { timeZone: formatTimeZoneFor(iso) });
-}
-
-/**
- * Human-readable label for a terminal task state, shown in the footer
- * when `status` is no longer `running`.
- */
-function terminalLabel(
-  status: Exclude<ProgressCanvasPayload['status'], 'running'>
-): string {
-  switch (status) {
-    case 'success':
-      return 'Succeeded';
-    case 'failed':
-      return 'Failed';
-    case 'cancelled':
-      return 'Cancelled';
-  }
-}
+/** A tick shows its seconds: several can happen in one minute. */
+const TICK_TIME = {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+} as const;
 
 /**
  * Render a single tick row — state glyph, tick text, muted timestamp.
  */
 function TickRow({ tick }: { readonly tick: ProgressTick }): ReactElement {
+  const { language } = useTranslation(['canvas', 'dndev']);
   const variant = variantFor(tick.state);
   return (
     <Stack direction="row" gap="tight" align="center">
@@ -120,7 +99,7 @@ function TickRow({ tick }: { readonly tick: ProgressTick }): ReactElement {
       </Text>
       <Text as="span">{tick.text}</Text>
       <Text as="span" variant="muted">
-        {formatTime(tick.at)}
+        {formatPayloadDate(tick.at, language, TICK_TIME)}
       </Text>
     </Stack>
   );
@@ -157,6 +136,7 @@ function TickRow({ tick }: { readonly tick: ProgressTick }): ReactElement {
 export const ProgressCanvas: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as ProgressCanvasPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
   const isRunning = data.status === 'running';
   const showCancel = isRunning && data.cancellable === true;
 
@@ -166,7 +146,7 @@ export const ProgressCanvas: FC<CanvasWidgetProps> = ({ payload, emit }) => {
 
   const header = (
     <Stack direction="row" gap="tight" align="center">
-      {isRunning ? <Spinner aria-label="Working" /> : null}
+      {isRunning ? <Spinner aria-label={t('progress.working')} /> : null}
       {data.title ? (
         <Text as="h3" level="h3">
           {data.title}
@@ -177,11 +157,11 @@ export const ProgressCanvas: FC<CanvasWidgetProps> = ({ payload, emit }) => {
 
   const footer = showCancel ? (
     <Button variant="outline" onClick={handleCancel}>
-      Cancel
+      {t('actions.cancel')}
     </Button>
   ) : data.status !== 'running' ? (
     <Text as="span" variant="muted">
-      {terminalLabel(data.status)}
+      {t(`progress.${data.status}`)}
     </Text>
   ) : null;
 

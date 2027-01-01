@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ConceptExplainer/schema.ts
-
 /**
  * @fileoverview ConceptExplainer widget schemas
  * @description Valibot contracts for the `ConceptExplainer` canvas widget —

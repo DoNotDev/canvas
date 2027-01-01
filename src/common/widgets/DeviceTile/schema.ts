@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/DeviceTile/schema.ts
-
 /**
  * @fileoverview DeviceTile widget schemas
  * @description Valibot payload + action schemas for the `DeviceTile` canvas

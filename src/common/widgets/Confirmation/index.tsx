@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Confirmation/index.tsx
-
 /**
  * @fileoverview Confirmation canvas widget
  * @description Meta-surface "are you sure?" blocker. The agent emits this
@@ -38,6 +36,7 @@ import {
   type AlertVariant,
   type ButtonVariant,
 } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ConfirmationActions,
@@ -95,9 +94,9 @@ const ALERT_VARIANT: Record<
  *   `title`; description renders the `message` plus the action
  *   `ButtonGroup`.
  * - `ButtonGroup` footer: Cancel `Button` (`outline`, emits `cancel`,
- *   label = `cancelLabel ?? 'Cancel'`), Confirm `Button` (variant keyed
+ *   label = `cancelLabel`, else the translated "Cancel"), Confirm `Button` (variant keyed
  *   off `severity` via `CONFIRM_VARIANT`, emits `confirm`, label =
- *   `confirmLabel ?? 'Confirm'`).
+ *   `confirmLabel`, else the translated "Confirm").
  *
  * Emits:
  * - `confirm` with `{ confirmationId }` — user approves the pending
@@ -124,15 +123,16 @@ const ALERT_VARIANT: Record<
 export const Confirmation: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as ConfirmationPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
   const severity = data.severity ?? 'info';
-  const confirmLabel = data.confirmLabel ?? 'Confirm';
-  const cancelLabel = data.cancelLabel ?? 'Cancel';
+  const confirmLabel = data.confirmLabel ?? t('actions.confirm');
+  const cancelLabel = data.cancelLabel ?? t('actions.cancel');
 
   const description = (
     <>
       <Text as="p">{data.message}</Text>
       <ButtonGroup
-        aria-label={`${data.title} confirmation actions`}
+        aria-label={t('actionsFor', { name: data.title })}
         variant="outline"
       >
         <Button

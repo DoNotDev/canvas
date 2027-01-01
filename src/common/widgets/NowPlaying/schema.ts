@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/NowPlaying/schema.ts
-
 /**
  * @fileoverview NowPlaying widget schemas
  * @description Valibot schemas + TypeScript types for the `NowPlaying`

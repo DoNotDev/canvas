@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/index.ts
-
 /**
  * @fileoverview Canvas widget registration barrel
  * @description Widgets register themselves with the catalog via a

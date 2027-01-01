@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Climate/index.tsx
-
 /**
  * @fileoverview Climate canvas widget
  * @description Household-surface thermostat widget — shows the current
@@ -27,6 +25,7 @@ import {
   RangeInput,
   Text,
 } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ClimateActions,
@@ -48,14 +47,6 @@ const MODE_ICONS: Record<(typeof CLIMATE_MODES)[number], string> = {
   cool: 'Snowflake',
   auto: 'CircuitBoard',
   off: 'Power',
-};
-
-/** Human-readable mode label. Widget-internal, not user-facing product copy. */
-const MODE_LABELS: Record<(typeof CLIMATE_MODES)[number], string> = {
-  heat: 'Heat',
-  cool: 'Cool',
-  auto: 'Auto',
-  off: 'Off',
 };
 
 /**
@@ -104,12 +95,12 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
     mode,
     humidity,
   } = payload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const current = `${formatTemp(currentTemp)}\u00B0${unit}`;
   const target = String(targetTemp);
 
   const handleRangeChange = (nextMin: string, nextMax: string): void => {
-    // Single set point: whichever side the user edited becomes the new target.
     const picked = nextMax !== target ? nextMax : nextMin;
     const parsed = Number.parseFloat(picked);
     if (!Number.isFinite(parsed) || parsed === targetTemp) return;
@@ -117,7 +108,6 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
   };
 
   const handleClear = (): void => {
-    // Reset to the midpoint of the allowed range — the safest neutral target.
     const mid = (minTarget + maxTarget) / 2;
     if (mid === targetTemp) return;
     props.emit('set_target', { zoneId, targetTemp: mid });
@@ -129,7 +119,9 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
       icon={ZONE_ICON}
       title={zoneName}
       subtitle={
-        humidity !== undefined ? `${current} \u00B7 ${humidity}% RH` : current
+        humidity !== undefined
+          ? `${current} \u00B7 ${t('climate.humidity', { value: humidity })}`
+          : current
       }
     >
       <Text level="h2" as="p">
@@ -137,7 +129,7 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
       </Text>
       <RangeInput
         type="number"
-        label={`Target (\u00B0${unit})`}
+        label={t('climate.target', { unit })}
         min={minTarget}
         max={maxTarget}
         step={0.5}
@@ -148,7 +140,10 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
         onChange={handleRangeChange}
         onClear={handleClear}
       />
-      <ButtonGroup aria-label={`${zoneName} mode`} variant="outline">
+      <ButtonGroup
+        aria-label={t('climate.modeOf', { zone: zoneName })}
+        variant="outline"
+      >
         {CLIMATE_MODES.map((m) => (
           <Button
             key={m}
@@ -160,7 +155,7 @@ export function Climate(props: CanvasWidgetProps): ReactElement {
               props.emit('set_mode', { zoneId, mode: m });
             }}
           >
-            {MODE_LABELS[m]}
+            {t(`climate.modes.${m}`)}
           </Button>
         ))}
       </ButtonGroup>

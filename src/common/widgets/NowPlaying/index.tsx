@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/NowPlaying/index.tsx
-
 /**
  * @fileoverview NowPlaying canvas widget
  * @description Household-surface widget rendering the currently-playing
@@ -20,14 +18,8 @@
 
 import type { FC } from 'react';
 
-import {
-  Avatar,
-  Button,
-  Card,
-  Slider,
-  Stack,
-  Text,
-} from '@donotdev/components';
+import { Avatar, Button, Card, Stack, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   NowPlayingActions,
@@ -36,25 +28,15 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
-
-/**
- * Initials fallback for `Avatar` when `coverUrl` is absent. Uses the
- * first letter of the title + first letter of the artist so the
- * placeholder reads as "track-ish" rather than as a user avatar.
- */
-function coverFallback(payload: NowPlayingPayload): string {
-  const t = payload.title.trim().charAt(0).toUpperCase();
-  const a = payload.artist.trim().charAt(0).toUpperCase();
-  return `${t}${a}` || '?';
-}
+import { PayloadSlider } from '../shared/controls';
+import { initialsOf } from '../shared/text';
 
 /**
  * NowPlaying — current track + transport + volume + scrub.
  *
  * Payload is validated by the catalog before the component mounts, so the
- * cast to `NowPlayingPayload` is safe. Sliders are uncontrolled: they
- * render from the latest server-sent payload and emit on every commit.
- * Debouncing lives upstream (agent side), not in the widget.
+ * cast to `NowPlayingPayload` is safe. The sliders follow the latest payload
+ * and emit once per move, when the thumb is released.
  *
  * @example
  * ```tsx
@@ -78,18 +60,7 @@ function coverFallback(payload: NowPlayingPayload): string {
 export const NowPlaying: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as NowPlayingPayload;
-
-  const onSeek = (values: number[]): void => {
-    const next = values[0];
-    if (typeof next !== 'number') return;
-    emit('seek', { positionSec: next });
-  };
-
-  const onVolume = (values: number[]): void => {
-    const next = values[0];
-    if (typeof next !== 'number') return;
-    emit('set_volume', { volume: next });
-  };
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const onPlayPause = (): void => {
     if (data.playing) {
@@ -108,7 +79,7 @@ export const NowPlaying: FC<CanvasWidgetProps> = ({ payload, emit }) => {
         <Stack direction="row" gap="medium" align="center">
           <Avatar
             src={data.coverUrl}
-            fallback={coverFallback(data)}
+            fallback={initialsOf([data.title, data.artist])}
             alt={data.album ?? data.title}
           />
           <Stack direction="column" gap="tight">
@@ -124,39 +95,39 @@ export const NowPlaying: FC<CanvasWidgetProps> = ({ payload, emit }) => {
           </Stack>
         </Stack>
 
-        <Slider
-          defaultValue={[data.positionSec]}
+        <PayloadSlider
+          level={data.positionSec}
           min={0}
           max={data.durationSec}
           step={1}
-          onValueChange={onSeek}
-          aria-label="Track position"
+          onCommit={(positionSec) => emit('seek', { positionSec })}
+          aria-label={t('media.position')}
         />
 
         <Stack direction="row" gap="tight" justify="center" align="center">
           <Button variant="ghost" icon="SkipBack" onClick={onPrev}>
-            Previous
+            {t('actions.previous')}
           </Button>
           <Button
             variant="primary"
             icon={data.playing ? 'Pause' : 'Play'}
             onClick={onPlayPause}
           >
-            {data.playing ? 'Pause' : 'Play'}
+            {t(data.playing ? 'actions.pause' : 'actions.play')}
           </Button>
           <Button variant="ghost" icon="SkipForward" onClick={onNext}>
-            Next
+            {t('actions.next')}
           </Button>
         </Stack>
 
-        <Slider
-          defaultValue={[data.volume]}
+        <PayloadSlider
+          level={data.volume}
           min={0}
           max={100}
           step={1}
-          onValueChange={onVolume}
+          onCommit={(volume) => emit('set_volume', { volume })}
           showValue
-          aria-label="Volume"
+          aria-label={t('media.volume')}
         />
       </Stack>
     </Card>

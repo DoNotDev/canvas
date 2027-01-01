@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/ScenePicker/index.tsx
-
 /**
  * @fileoverview ScenePicker canvas widget
  * @description Renders a small set of household scenes as a grouped row
@@ -18,7 +16,8 @@
 
 import type { FC } from 'react';
 
-import { Button, ButtonGroup, Text } from '@donotdev/components';
+import { ButtonGroup, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   ScenePickerActions,
@@ -47,12 +46,13 @@ import type { CanvasWidgetProps } from '../../types';
 export const ScenePicker: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const { title, scenes } = payload as ScenePickerPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   return (
     <>
       {title ? <Text as="h4">{title}</Text> : null}
       <ButtonGroup
-        aria-label={title ?? 'Scenes'}
+        aria-label={title ?? t('scenes')}
         variant="outline"
         items={scenes.map((scene) => ({
           key: scene.sceneId,

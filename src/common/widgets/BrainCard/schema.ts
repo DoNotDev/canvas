@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/BrainCard/schema.ts
-
 /**
  * @fileoverview BrainCard widget schemas
  * @description Valibot contracts for the BrainCard canvas widget. A

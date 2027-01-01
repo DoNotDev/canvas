@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/TextBlock/schema.ts
-
 /**
  * @fileoverview TextBlock widget schemas
  * @description Valibot schemas for the TextBlock canvas widget — a

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/index.ts
-
 /**
  * @fileoverview Canvas isomorphic surface
  * @description Re-exports schemas, catalog API, and types usable from both

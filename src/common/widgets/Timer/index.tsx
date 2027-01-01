@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Timer/index.tsx
-
 /**
  * @fileoverview Timer canvas widget
  * @description Household-surface widget rendering a countdown timer —
@@ -24,6 +22,7 @@
 import type { FC } from 'react';
 
 import { Button, Progress, Stack, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import { TimerActions, TimerPayloadSchema, type TimerPayload } from './schema';
 import { registerWidget } from '../../catalog';
@@ -112,6 +111,7 @@ function progressVariantFor(
 export const Timer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const data = payload as TimerPayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const handlePause = (): void => {
     emit('pause', { timerId: data.timerId });
@@ -149,23 +149,23 @@ export const Timer: FC<CanvasWidgetProps> = ({ payload, emit }) => {
       <Stack direction="row" gap="tight" align="center">
         {data.state === 'running' ? (
           <Button variant="secondary" icon="Pause" onClick={handlePause}>
-            Pause
+            {t('actions.pause')}
           </Button>
         ) : null}
 
         {data.state === 'paused' ? (
           <Button variant="primary" icon="Play" onClick={handleResume}>
-            Resume
+            {t('actions.resume')}
           </Button>
         ) : null}
 
         <Button variant="ghost" icon="RotateCcw" onClick={handleReset}>
-          Reset
+          {t('actions.reset')}
         </Button>
 
         {data.state === 'finished' ? (
           <Button variant="primary" icon="Check" onClick={handleDismiss}>
-            Dismiss
+            {t('actions.dismiss')}
           </Button>
         ) : null}
       </Stack>

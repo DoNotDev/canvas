@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/Climate/schema.ts
-
 /**
  * @fileoverview Climate widget schemas
  * @description Valibot schemas for the Climate canvas widget — thermostat

@@ -1,5 +1,3 @@
-// packages/canvas/src/common/widgets/DeviceTile/index.tsx
-
 /**
  * @fileoverview DeviceTile canvas widget
  * @description Renders a single smart-home device (light, plug, blind,
@@ -18,7 +16,8 @@
 
 import type { FC } from 'react';
 
-import { Card, Slider, Switch, Text } from '@donotdev/components';
+import { Card, Text } from '@donotdev/components';
+import { useTranslation } from '@donotdev/core';
 
 import {
   DeviceTileActions,
@@ -27,6 +26,7 @@ import {
 } from './schema';
 import { registerWidget } from '../../catalog';
 import type { CanvasWidgetProps } from '../../types';
+import { PayloadSlider, PayloadSwitch } from '../shared/controls';
 
 /**
  * `DeviceTile` widget component.
@@ -47,36 +47,31 @@ import type { CanvasWidgetProps } from '../../types';
 export const DeviceTile: FC<CanvasWidgetProps> = (props) => {
   // why: payload is valibot-validated against this widget's schema (validateBlock) before render
   const p = props.payload as DeviceTilePayload;
+  const { t } = useTranslation(['canvas', 'dndev']);
 
   const handlePower = (next: boolean): void => {
     props.emit('set_power', { deviceId: p.deviceId, power: next });
   };
 
-  const handleLevel = (values: readonly number[]): void => {
-    const next = values[0];
-    if (typeof next !== 'number') return;
+  const handleLevel = (next: number): void => {
     props.emit('set_level', { deviceId: p.deviceId, level: next });
   };
 
   return (
     <Card title={p.label} icon={p.icon} elevated>
-      <Switch
-        key={`power-${String(p.power)}`}
-        defaultChecked={p.power}
-        onCheckedChange={handlePower}
-      />
+      <PayloadSwitch on={p.power} aria-label={p.label} onSet={handlePower} />
       {typeof p.level === 'number' ? (
         <>
           <Text as="span" variant="muted">
             {p.level}%
           </Text>
-          <Slider
-            key={`level-${p.level}`}
-            defaultValue={[p.level]}
+          <PayloadSlider
+            level={p.level}
             min={0}
             max={100}
             step={1}
-            onValueCommit={handleLevel}
+            aria-label={t('deviceLevel', { device: p.label })}
+            onCommit={handleLevel}
           />
         </>
       ) : null}
